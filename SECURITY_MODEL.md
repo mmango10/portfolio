@@ -9,21 +9,21 @@ A static React 19 site built with Vite (`index.html`, `src/main.jsx`). The build
 - embeds YouTube (`youtube-nocookie.com`) and Google Drive iframes and Instagram links built from URLs hard-coded in `src/videoData.js`;
 - routes on `window.location.pathname` (`/`, `/collections`, `/collections/:id`, `/film`, `/about`), and only looks `:id` up against `collectionDefinitions` in `src/data.js`.
 
-Hosting and response headers (CSP, HSTS, framing) are not in the repo; no infrastructure repository was found or provided.
+Hosted on Cloudflare Pages, with no separate infrastructure repository (user). The repo has no `public/_headers` file, so response headers (CSP, HSTS, framing) come only from the Cloudflare Pages project settings and are not version-controlled.
 
 ## Components
 | Component | Code |
 |---|---|
 | Web client | `src/main.jsx`, `src/styles.css`, `index.html`, `public/` |
-| Media data | `src/cloudinary.js`, `src/data.js` |
+| Media data | `src/cloudinary.js`, `src/mediaCache.js`, `src/data.js` |
 | Video embeds | `src/videoData.js` |
 | Build & dependencies | `package.json`, `package-lock.json`, `scripts/generate-site.mjs`, `.github/workflows/check.yml`, `.github/dependabot.yml`, `.env.example` |
 
 ## Trust boundaries and entry points
 - **Visitor → site:** anyone on the internet; the only input is the URL path (and the `popstate` history). No accounts exist.
-- **Cloudinary → site:** list JSON is fetched unauthenticated and rendered through React (auto-escaped text and attribute values). Whoever can upload or edit assets/metadata in the Cloudinary account controls this content.
+- **Cloudinary → site:** list JSON is fetched unauthenticated and rendered through React (auto-escaped text and attribute values). Only the owner uploads or edits Cloudinary assets and metadata (user), so this content is trusted owner content.
 - **Third-party embeds:** YouTube/Drive iframes with an `allow` list and `strict-origin-when-cross-origin` referrer; Instagram opens in a new tab with `rel="noreferrer"`. URLs come from source code, not runtime input.
-- **Build/supply chain:** `package.json` pins every dependency to an exact version that matches `package-lock.json` (which records sha512 integrity hashes); builds use `npm ci`; optional `fsevents` install scripts are denied; CI checks build, generated pages, sitemap, tests and dependency advisories; Dependabot opens daily update PRs with a 7-day cooldown; PRs are merged by the owner.
+- **Build/supply chain:** `package.json` pins every dependency to an exact version that matches `package-lock.json` (which records sha512 integrity hashes); builds use `npm ci`; optional `fsevents` install scripts are denied; CI checks build, generated pages, sitemap, tests and dependency advisories; Dependabot opens daily update PRs with a 7-day cooldown; PRs are merged by the owner. Only the owner and Dependabot author changes that CI builds (user), so build inputs (file names, globs, config) are owner-controlled.
 
 ## Assets
 - Site integrity and the owner's reputation (no injected script, defacement or redirects to malicious sites).
@@ -33,7 +33,7 @@ Hosting and response headers (CSP, HSTS, framing) are not in the repo; no infras
 ## Attacker profiles
 - Anonymous internet visitor crafting URLs (no login exists — settled by the code).
 - Supply-chain attacker publishing a malicious npm release.
-- Someone with write access to the Cloudinary account (trust level not yet confirmed by the owner).
+- Ruled out (user): other Cloudinary writers, and outside contributors whose changes reach the build.
 
 ## Existing controls
 - React escaping for all rendered strings; no `dangerouslySetInnerHTML`.
@@ -44,9 +44,9 @@ Hosting and response headers (CSP, HSTS, framing) are not in the repo; no infras
 - Expiring localStorage cache holds public media metadata only, not visitor information.
 
 ## Out of scope / accepted risk
-- None stated by the owner yet.
+- Issues that require writing to the owner's Cloudinary account (user: only the owner writes there).
+- Issues that require files or globs from someone other than the owner or Dependabot to reach the build (user).
+- Build-time-only tooling issues on owner-controlled inputs, such as picomatch 4.0.7 (CVE-2026-138148, transitive via Vite; not shipped to visitors). Upgrade when a fixed release exists.
 
 ## Open questions
-- Where is the site hosted, and are security headers set there?
-- Is Cloudinary content (tags, captions) only ever written by the owner?
-- Which assets matter most; anything out of scope or accepted?
+- Which security headers (CSP, HSTS, framing) are set in the Cloudflare Pages project? Consider adding `public/_headers` so they are version-controlled.
