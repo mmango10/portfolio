@@ -4,8 +4,9 @@ A photography, videography, and cinematography portfolio by Dennis Frenkel.
 
 ## Development
 
-Use Node.js 22 or newer. Copy `.env.example` to `.env.local` to load public
-Cloudinary images locally. Never put secrets in `VITE_` variables.
+Use the Node.js version in [`.node-version`](.node-version) to match GitHub
+Actions and Cloudflare Pages. Copy `.env.example` to `.env.local` to load
+public Cloudinary images locally. Never put secrets in `VITE_` variables.
 
 ```sh
 npm ci
